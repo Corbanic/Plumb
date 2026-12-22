@@ -109,4 +109,4 @@ GitHub runs both on every push, and compiles the sketch for the Teensy and the U
 
 Test the motor mount with no motor installed, follow your country's model rocket rules, and fly with an experienced club. Plumb does not control parachutes, so the rocket needs its own proven recovery system.
 
-Developed with AI assistance. Released under the [MIT License](LICENSE).
+Released under the [MIT License](LICENSE).
