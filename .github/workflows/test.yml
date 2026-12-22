@@ -7,7 +7,7 @@ jobs:
   app:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Run the app tests in Chrome
         run: |
           google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=60000 --dump-dom "file://$PWD/test.html" > result.html
@@ -17,12 +17,13 @@ jobs:
   flight:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Fly the sketch in simulation
         working-directory: firmware/sim
         run: clang++ -std=c++17 -I. -o sim sim.cpp && ./sim
 
   sketch:
+    name: sketch (${{ matrix.fqbn }})
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -41,7 +42,7 @@ jobs:
               - name: Adafruit BMP280 Library
               - name: Servo
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: arduino/compile-sketches@v1
         with:
           fqbn: ${{ matrix.fqbn }}
@@ -55,9 +56,9 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: dotnet build windows/Plumb.csproj -c Release -o windows/dist
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with:
           name: Plumb-windows
           path: windows/dist
@@ -68,4 +69,4 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           Compress-Archive windows/dist/* Plumb-windows.zip
-          gh release create $env:GITHUB_REF_NAME Plumb-windows.zip --generate-notes
+          gh release create $env:GITHUB_REF_NAME Plumb-windows.zip --generate-notes || gh release upload $env:GITHUB_REF_NAME Plumb-windows.zip --clobber
