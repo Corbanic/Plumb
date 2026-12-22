@@ -1,0 +1,5 @@
+windows/dist/
+windows/obj/
+windows/bin/
+*.exe
+*.CSV

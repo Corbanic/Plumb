@@ -1,0 +1,71 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+
+jobs:
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Run the app tests in Chrome
+        run: |
+          google-chrome --headless --no-sandbox --disable-gpu --virtual-time-budget=60000 --dump-dom "file://$PWD/test.html" > result.html
+          cat result.html | grep -E "^(pass|FAIL)|failed"
+          grep -q "^0 failed" result.html
+
+  flight:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fly the sketch in simulation
+        working-directory: firmware/sim
+        run: clang++ -std=c++17 -I. -o sim sim.cpp && ./sim
+
+  sketch:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - fqbn: teensy:avr:teensy41
+            platforms: |
+              - name: teensy:avr
+                source-url: https://www.pjrc.com/teensy/package_teensy_index.json
+            libraries: |
+              - name: Adafruit BMP280 Library
+          - fqbn: arduino:avr:uno
+            platforms: |
+              - name: arduino:avr
+            libraries: |
+              - name: Adafruit BMP280 Library
+              - name: Servo
+    steps:
+      - uses: actions/checkout@v4
+      - uses: arduino/compile-sketches@v1
+        with:
+          fqbn: ${{ matrix.fqbn }}
+          platforms: ${{ matrix.platforms }}
+          libraries: ${{ matrix.libraries }}
+          sketch-paths: firmware/plumb
+
+  windows:
+    needs: [app, flight, sketch]
+    runs-on: windows-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - run: dotnet build windows/Plumb.csproj -c Release -o windows/dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Plumb-windows
+          path: windows/dist
+      - name: Publish a release for version tags
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          Compress-Archive windows/dist/* Plumb-windows.zip
+          gh release create $env:GITHUB_REF_NAME Plumb-windows.zip --generate-notes

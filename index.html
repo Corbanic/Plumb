@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<link rel="icon" href="icon.ico">
+<title>Plumb.</title>
+<style>
+  :root[data-theme=light] { color-scheme: light; --page: #f2f2f2; --card: #fff; --raised: #e0e0e0; --ink: #000; --ink2: #3a3a3a; --muted: #5c5c5c; --line: #00000029; --accent: #000; --press: #333; --brass: #5c5c5c; }
+  :root { color-scheme: dark; --page: #0a0a0a; --card: #131313; --raised: #242424; --ink: #f5f5f5; --ink2: #a8a8a8; --muted: #8a8a8a; --line: #ffffff1f; --accent: #fff; --press: #d9d9d9; --brass: #8a8a8a; }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  body { font: 400 15px/20px Bahnschrift, 'DIN Alternate', system-ui, sans-serif; color: var(--ink); background: var(--page); font-variant-numeric: tabular-nums; min-height: 100vh; display: flex; flex-direction: column; }
+  h1, h2, b, strong { font-weight: 500; }
+  h1 { font-size: 28px; line-height: 32px; }
+  h2 { font-size: 15px; }
+  button, input, select { font: inherit; color: inherit; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; }
+  button { cursor: pointer; transition: background-color .15s; white-space: nowrap; }
+  button:hover { background: var(--raised); }
+  button:disabled { color: var(--muted); cursor: default; background: transparent; }
+  button.primary { background: var(--accent); color: var(--page); border-color: transparent; }
+  button.primary:hover { background: var(--press); }
+  button.primary:disabled { background: var(--raised); color: var(--muted); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  .muted { color: var(--muted); }
+  .note { color: var(--ink2); font-size: 14px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 8px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
+  .logo { font-size: 18px; font-weight: 500; margin-right: 12px; }
+  nav { display: flex; gap: 4px; }
+  nav button { border-color: transparent; background: none; color: var(--ink2); }
+  nav button[aria-current] { background: var(--raised); color: var(--ink); }
+  #status { margin-left: auto; font-size: 14px; color: var(--ink2); }
+  main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; }
+  main > section { flex: 1; display: grid; gap: 16px; align-content: start; }
+
+  #track { grid-template: auto 1fr / 1fr 360px; align-content: stretch; }
+  #phases { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; list-style: none; color: var(--muted); }
+  #phases li { border-top: 4px solid var(--raised); padding-top: 8px; }
+  #phases li.past { border-color: var(--ink2); }
+  #phases li[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 500; }
+  .flight { display: flex; flex-direction: column; min-height: 460px; }
+  .figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; }
+  .figures p { color: var(--ink2); }
+  .figures b { display: block; font-size: 28px; line-height: 32px; color: var(--ink); }
+  .figures span { display: block; font-size: 13px; color: var(--muted); }
+  .figures .big b { font-size: 80px; line-height: 76px; letter-spacing: -.02em; min-width: 200px; }
+  .flight .chart { flex: 1; min-height: 240px; margin-top: 16px; }
+  .attitude { display: flex; flex-direction: column; gap: 12px; }
+  .attitude svg { flex: 1; min-height: 280px; width: 100%; }
+  .attitude dl { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 20px; }
+  .attitude dt, .attitude .h { color: var(--ink2); }
+  .attitude dd { text-align: right; min-width: 56px; }
+
+  #analyze { grid-template-columns: 264px 1fr; }
+  #flights { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 4px; max-height: 70vh; overflow: auto; }
+  #flights button { width: 100%; height: auto; padding: 8px 12px; text-align: left; border-color: transparent; white-space: normal; }
+  #flights button[aria-current] { background: var(--raised); }
+  #detail { display: grid; gap: 16px; min-width: 0; }
+  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+  .bar h1 { margin-right: auto; }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  .bar label { display: flex; gap: 8px; } .bar select { width: 200px; }
+  #figures form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; margin: 12px 0; }
+  #figures label { grid-template-columns: 1fr; gap: 4px; }
+  #cannot:empty, .key:empty { display: none; }
+  #altChart { height: 320px; } #speedChart, #tiltChart { height: 180px; }
+
+  #train { grid-template-columns: 360px 1fr; }
+  #train form { display: grid; gap: 24px; align-content: start; }
+  fieldset { border: 0; padding: 0; display: grid; gap: 12px; }
+  legend { font-weight: 500; margin-bottom: 8px; }
+  label { display: grid; grid-template-columns: 1fr 112px; align-items: center; gap: 12px; color: var(--ink2); }
+  label input, label select { width: 100%; color: var(--ink); }
+  label.wide { grid-template-columns: 1fr; gap: 4px; }
+  .result { display: flex; flex-direction: column; gap: 16px; }
+  #trainChart { height: 320px; }
+  .key { display: flex; gap: 20px; color: var(--ink2); font-size: 14px; }
+  .key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 8px; }
+  .key i.before { border-top: 2px dashed var(--muted); }
+
+  .chart { position: relative; touch-action: pan-y; }
+  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+  .chart text { font-size: 12px; fill: var(--muted); }
+  .chart .tip { position: absolute; bottom: 32px; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 6px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
+  .empty { margin: auto; text-align: center; color: var(--ink2); max-width: 44ch; }
+
+  @media (max-width: 900px) {
+    main { padding: 16px; } header { padding: 8px 16px; }
+    #track, #analyze, #train, .pair { grid-template-columns: 1fr; }
+    .figures .big b { font-size: 56px; line-height: 56px; min-width: 0; }
+    #phases { font-size: 13px; }
+  }
+</style>
+
+<header>
+  <span class="logo">Plumb.</span>
+  <nav aria-label="Views">
+    <button data-view="track" aria-current="page">Track</button>
+    <button data-view="analyze">Analyze</button>
+    <button data-view="train">Train</button>
+  </nav>
+  <span id="status" role="status">Not connected</span>
+  <select id="baud" aria-label="Baud rate"><option>9600</option><option>57600</option><option selected>115200</option></select>
+  <button id="theme"></button>
+  <button id="simulate">Simulate a flight</button>
+  <button id="connect" class="primary">Connect</button>
+</header>
+
+<main>
+  <section id="track">
+    <ol id="phases"><li>Pad</li><li>Boost</li><li>Coast</li><li>Descent</li><li>Landed</li></ol>
+    <div class="card flight">
+      <div class="figures">
+        <p class="big">Height, m<b id="fAlt">–</b></p>
+        <p>Highest, m<b id="fMax">–</b></p>
+        <p>Speed, m/s<b id="fVel">–</b></p>
+        <p>Acceleration, g<b id="fAcc">–</b></p>
+        <p>Flight time, s<b id="fTime">–</b></p>
+      </div>
+      <div class="chart" id="liveChart"></div>
+    </div>
+    <div class="card attitude">
+      <h2>Lean from vertical</h2>
+      <svg id="rocket" viewBox="24 0 232 336" role="img" aria-label="Rocket pitch and yaw against a plumb line"></svg>
+      <dl>
+        <span></span><span class="h">Pitch</span><span class="h">Yaw</span>
+        <dt>Rocket</dt><dd id="pitch">–</dd><dd id="yaw">–</dd>
+        <dt>Motor</dt><dd id="gimbalP">–</dd><dd id="gimbalY">–</dd>
+      </dl>
+    </div>
+  </section>
+
+  <section id="analyze" hidden>
+    <aside class="card">
+      <button id="import">Import CSV</button><input id="file" type="file" accept=".csv,.txt" hidden>
+      <ul id="flights"></ul>
+    </aside>
+    <div id="detail"></div>
+  </section>
+
+  <section id="train" hidden>
+    <form class="card">
+      <fieldset>
+        <legend>How hard the motor steers</legend>
+        <label class="wide">Learn from<select name="source"></select></label>
+        <div id="motor" style="display:grid;gap:12px">
+          <label>Average thrust, N<input name="thrust" type="number" min="0.1" step="any" value="18" required></label>
+          <label>Rocket mass, g<input name="mass" type="number" min="1" step="any" value="1000" required></label>
+          <label>Rocket length, cm<input name="body" type="number" min="1" step="any" value="100" required></label>
+          <label>Motor pivot to balance point, cm<input name="arm" type="number" min="0.1" step="any" value="45" required></label>
+        </div>
+        <label>Servo response, ms<input name="servo" type="number" min="5" max="300" step="any" value="40" required></label>
+      </fieldset>
+      <fieldset>
+        <legend>Gains on the board now</legend>
+        <label>Lean (Kp)<input name="kp" type="number" min="0" max="10" step="any" value="0" required></label>
+        <label>Lean over time (Ki)<input name="ki" type="number" min="0" max="10" step="any" value="0" required></label>
+        <label>Turn rate (Kd)<input name="kd" type="number" min="0" max="10" step="any" value="0" required></label>
+      </fieldset>
+      <button class="primary" id="go">Train</button>
+    </form>
+    <div class="card result">
+      <div><h1 id="verdict"></h1><p class="note" id="verdictNote"></p></div>
+      <div class="key" id="key" hidden><span><i></i>Trained</span><span><i class="before"></i>On the board now</span></div>
+      <div class="chart" id="trainChart"></div>
+      <div class="figures" id="gains" hidden>
+        <p>Kp<b id="gKp"></b></p><p>Ki<b id="gKi"></b></p><p>Kd<b id="gKd"></b></p>
+      </div>
+      <div class="bar"><button id="send" disabled>Send gains to board</button><button id="testGimbal" disabled>Test motor mount</button><span class="note" id="sendNote" role="status"></span></div>
+    </div>
+  </section>
+</main>
+<script src="core.js"></script>
+<script src="app.js"></script>
+</html>

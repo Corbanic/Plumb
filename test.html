@@ -1,0 +1,95 @@
+<!doctype html><meta charset="utf-8"><title>Plumb tests</title><pre id="o"></pre><script src="core.js"></script><script>
+const out = [], ok = (name, pass, info = '') => out.push(`${pass ? 'pass' : 'FAIL'}  ${name}  ${info}`);
+const throws = f => { try { f(); return false; } catch { return true; } };
+const near = (a, b, tol) => Math.abs(a - b) <= tol;
+// A separate flight model that shares no code with core.js, so its answers are an independent check.
+function mockRocket({ thrust, burn, drag = 0.002, chute, delay = 0, ground = 0, noise = 0.2, lean = 3, loss = 0, hz = 20 }) {
+  const r = rng(9), lines = [], truth = { apogee: 0, speed: 0, load: thrust / 9.81, burn, descent: chute, tilt: lean }, dt = 0.001;
+  let h = 0, v = 0, open = false, landedAt = 0, top = 0;
+  for (let i = 0; i < 400000 && !(landedAt && i * dt > landedAt + 6); i++) {
+    const t = i * dt - 4;
+    let acc = 9.81;
+    if (t >= 0 && !landedAt) {
+      acc = (t < burn ? thrust : 0) - drag * v * Math.abs(v);
+      if (v < 0 && !top) top = t;
+      if (top && t > top + delay) open = true;
+      if (open) { v += (-chute - v) * dt * 5; acc = 9.81; } else v += (acc - 9.81) * dt;
+      h += v * dt;
+      if (h <= 0 && t > burn) { h = v = 0; landedAt = i * dt; truth.time = t; }
+      truth.apogee = Math.max(truth.apogee, h); truth.speed = Math.max(truth.speed, v);
+    }
+    if (i % (1000 / hz) === 0 && r() >= loss) {
+      const p = t < 0 || t > burn ? 0 : lean * Math.exp(-2 * t) * Math.cos(6 * t);
+      lines.push([i, (ground + h + noise * gauss(r)).toFixed(1), (acc + 0.3 * gauss(r)).toFixed(1), p.toFixed(2), '0.00', (-p / 2).toFixed(2), '0.00'].join(','));
+    }
+  }
+  return { lines, truth };
+}
+const ROCKETS = {
+  'small, low and slow': { thrust: 16, burn: 1.8, chute: 4 },
+  'TVC test vehicle': { thrust: 18, burn: 3.4, chute: 5, lean: 5 },
+  'mid power, windy, 1400 m pad': { thrust: 60, burn: 1.6, chute: 6, ground: 1400, noise: 0.6 },
+  'high power, 300 m/s class': { thrust: 120, burn: 3, drag: 0.0008, chute: 8, ground: 200 },
+  'late parachute, 2 s after the top': { thrust: 40, burn: 2, chute: 5, delay: 2 },
+  'weak radio, 20% of rows lost': { thrust: 40, burn: 2, chute: 5, loss: 0.2 },
+  'SD card log, 50 rows a second': { thrust: 18, burn: 3.4, chute: 5, lean: 5, hz: 50 },
+  'slow board, 10 rows a second': { thrust: 40, burn: 2, chute: 5, hz: 10 },
+};
+(async () => {
+  ok('reads a good row', parseRow('100,1.5,9.8,0.1,-0.2,0,0').alt === 1.5);
+  ok('drops a short row', parseRow('100,1.5,9.8') === null);
+  ok('drops a garbled row', parseRow('100,1.x,9.8,0,0,0,0') === null);
+  ok('header can reorder and omit columns', parseRow('7,100', headerOf('alt,t')).t === 100);
+  ok('rejects seconds', throws(() => parseCsv('t,alt\n' + Array.from({ length: 50 }, (_, i) => `${i * 0.05},0`).join('\n'))));
+  ok('rejects a file with no header', throws(() => parseCsv('1,2\n3,4')));
+
+  ok('checksum accepts a whole row', unseal('100,1.5*' + checksum('100,1.5')) === '100,1.5');
+  const sealedRow = '100,81.5,9.8,0.10,-0.20,0.00,0.00', sent = `${sealedRow}*${checksum(sealedRow)}`;
+  ok('checksum catches every single changed digit', [...sealedRow].every((c, i) => !/\d/.test(c) || [...'0123456789'].every(d => d === c || unseal(sent.slice(0, i) + d + sent.slice(i + 1)) === null)));
+  ok('rows without a checksum still read', unseal(sealedRow) === sealedRow);
+
+  const rows = demoFlight().map(l => parseRow(l)), a = analyze(rows), s = summary(rows, a);
+  ok('launch at 3 s', near(rows[a.launch].t, 3000, 100), rows[a.launch].t);
+  ok('burn is 3.4 s', near(s.burn, 3.4, 0.15), s.burn);
+  ok('apogee matches the true path', near(s.apogee, 82, 6), s.apogee);
+  ok('peak speed matches', near(s.speed, 27.8, 1.5), s.speed);
+  ok('finds landing', a.phase === 'Landed', `${s.time} s, ${s.descent} m/s down`);
+  ok('CSV survives a round trip', toCsv(parseCsv(toCsv(rows))) === toCsv(rows));
+  const phases = []; for (let i = 1; i <= rows.length; i++) { const p = analyze(rows.slice(0, i)).phase; if (p !== phases.at(-1)) phases.push(p); }
+  ok('live phases come in order', phases.join() === 'Pad,Boost,Coast,Descent,Landed', phases.join());
+  const stairs = Array.from({ length: 400 }, (_, i) => ({ t: i * 50, alt: Math.min(8, i * 0.03), acc: 9.8 }));
+  ok('walking upstairs is not a launch', analyze(stairs).launch === -1);
+
+  for (const [name, spec] of Object.entries(ROCKETS)) {
+    const { lines, truth } = mockRocket(spec), rs = lines.map(l => parseRow(l)), a = analyze(rs), s = summary(rs, a);
+    const pct = k => 100 * (s?.[k] - truth[k]) / truth[k];
+    const good = s && a.phase === 'Landed' && Math.abs(pct('apogee')) < 3 && Math.abs(pct('speed')) < (spec.hz === 10 ? 5 : 3) && Math.abs(pct('load')) < 8 && near(s.burn, truth.burn, 0.15) && near(s.time, truth.time, 0.6);
+    ok(`mock rocket: ${name}`, good, a.phase + ' ' + ['apogee', 'speed', 'load', 'burn', 'descent', 'time', 'tilt'].map(k => `${k} ${s?.[k].toFixed(2)} (true ${truth[k].toFixed(2)})`).join(', '));
+  }
+
+  { // mockRocket is a separate model. Its drag of 0.002 v² per kg matches these figures for a 1 kg rocket
+    const figures = { thrust: 40, mass: 1000, fuel: 0, burn: 2, diameter: 100, cd: 0.004 / 1.225 / (Math.PI * 0.0025), chute: 5 };
+    const p = predict(figures), s = summary(p, analyze(p)), { truth } = mockRocket({ thrust: 40, burn: 2, chute: 5 });
+    ok('prediction matches a separate model', near(s.apogee, truth.apogee, truth.apogee * 0.02) && near(s.speed, truth.speed, 1) && near(s.time, truth.time, 1), `${s.apogee.toFixed(1)} (${truth.apogee.toFixed(1)}) m, ${s.speed.toFixed(1)} (${truth.speed.toFixed(1)}) m/s, ${s.time} (${truth.time.toFixed(1)}) s`);
+    ok('no prediction when it cannot lift off', predict({ ...figures, thrust: 9 }) === null && predict({ ...figures, fuel: 1000 }) === null);
+    ok('thinner air means higher', summary(...(r => [r, analyze(r)])(predict(figures, 1500))).apogee > s.apogee);
+  }
+
+  let used = 0, refused = 0, wrong = [], by = {};
+  for (const k of [60, 150, 300]) for (const gust of [0, 0.15, 0.3, 0.8, 1.5]) for (let seed = 1; seed <= 20; seed++) {
+    const g = { kp: 45 / k, ki: 15 / k, kd: 9 / k };
+    try {
+      const l = learn(demoFlight({ k, seed, g, gust }).map(x => parseRow(x)), 0.04);
+      used++; by[gust] = (by[gust] || 0) + 1; if (!near(l.k, k, k * 0.25)) wrong.push(`${k}/${gust}/${seed}: ${l.k.toFixed(0)}`);
+    } catch { refused++; }
+  }
+  ok('learned k is within 25%, or the flight is refused', used > 60 && !wrong.length, `${used} used, ${refused} refused, used by gust ${JSON.stringify(by)}, ${wrong.length} wrong ${wrong.slice(0, 8)}`);
+  for (const k of [40, 120, 300]) {
+    const start = { kp: 0.05, ki: 0, kd: 0.01 }, t0 = performance.now(), best = await train(start, k, 0.04, () => {});
+    ok(`training helps at k = ${k}`, heldCount(best, k, 0.04) >= 180 && heldCount(best, k, 0.04) >= heldCount(start, k, 0.04),
+      `${heldCount(start, k, 0.04)} -> ${heldCount(best, k, 0.04)} of 200, ${JSON.stringify(best)}, ${Math.round(performance.now() - t0)} ms`);
+  }
+  ok('no gains means it falls over', heldCount({ kp: 0, ki: 0, kd: 0 }, 120, 0.04) < 40);
+  o.textContent = `serial ${'serial' in navigator}, secure ${isSecureContext}\n` + out.join('\n') + `\n${out.filter(x => x.startsWith('FAIL')).length} failed`;
+})().catch(e => o.textContent = 'FAIL ' + e.stack);
+</script>
