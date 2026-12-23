@@ -5,172 +5,254 @@
 <link rel="icon" href="icon.ico">
 <title>Plumb.</title>
 <style>
-  :root[data-theme=light] { color-scheme: light; --page: #f2f2f2; --card: #fff; --raised: #e0e0e0; --ink: #000; --ink2: #3a3a3a; --muted: #5c5c5c; --line: #00000029; --accent: #000; --press: #333; --brass: #5c5c5c; }
-  :root { color-scheme: dark; --page: #0a0a0a; --card: #131313; --raised: #242424; --ink: #f5f5f5; --ink2: #a8a8a8; --muted: #8a8a8a; --line: #ffffff1f; --accent: #fff; --press: #d9d9d9; --brass: #8a8a8a; }
+  :root { color-scheme: dark; --page: #000; --ink: #fff; --ink2: #ccd2d8; --muted: #b4bac1; --line: #ffffff2e; --box: #9aa2aa; --fill: #0000004d; --panel: #090c10; --pick: #14181d; }
+  :root[data-theme=light] { color-scheme: light; --page: #fff; --ink: #000; --ink2: #2b2b2b; --muted: #4a4a4a; --line: #00000033; --box: #555; --fill: #fff; --panel: #f2f2f2; --pick: #fff; }
   * { box-sizing: border-box; margin: 0; }
   [hidden] { display: none !important; }
-  body { font: 400 15px/20px Bahnschrift, 'DIN Alternate', system-ui, sans-serif; color: var(--ink); background: var(--page); font-variant-numeric: tabular-nums; min-height: 100vh; display: flex; flex-direction: column; }
-  h1, h2, b, strong { font-weight: 500; }
-  h1 { font-size: 28px; line-height: 32px; }
-  h2 { font-size: 15px; }
-  button, input, select { font: inherit; color: inherit; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--card); padding: 0 12px; }
-  button { cursor: pointer; transition: background-color .15s; white-space: nowrap; }
-  button:hover { background: var(--raised); }
-  button:disabled { color: var(--muted); cursor: default; background: transparent; }
-  button.primary { background: var(--accent); color: var(--page); border-color: transparent; }
-  button.primary:hover { background: var(--press); }
-  button.primary:disabled { background: var(--raised); color: var(--muted); }
-  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-  .muted { color: var(--muted); }
-  .note { color: var(--ink2); font-size: 14px; }
-  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 20px; min-width: 0; }
+  html { background: var(--page); scrollbar-width: none; }
+  body { font: 400 17px/26px Bahnschrift, 'DIN Alternate', system-ui, sans-serif; color: var(--ink); background: var(--page); font-variant-numeric: tabular-nums; min-height: 100vh; display: flex; flex-direction: column; overflow-x: clip; }
+  h1, .logo, nav button, .b, h2 span, .gauge i, #phases, .stat b { text-transform: uppercase; }
+  h1 { font-size: clamp(44px, 6vw, 84px); line-height: 1; font-weight: 600; letter-spacing: .03em; overflow-wrap: anywhere; }
+  h2 { font-size: 20px; line-height: 28px; font-weight: 600; } h2 span { letter-spacing: .06em; }
+  button, input, select { font: inherit; color: inherit; } button, select { cursor: pointer; }
+  :focus-visible, .s:has(input:focus-visible) { outline: 2px solid var(--ink); outline-offset: 3px; }
+  .note { color: var(--ink2); font-size: 16px; line-height: 22px; }
+  .b { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .09em; background: none; border: 2px solid var(--ink); padding: 14px 28px; min-height: 52px; transition: background-color .2s, color .2s; }
+  .b:hover:not(:disabled), .b.primary { background: var(--ink); color: var(--page); } .b.primary:hover:not(:disabled) { background: none; color: var(--ink); }
+  .b:disabled { opacity: .45; cursor: default; } .b.quiet { border-color: transparent; }
+  .c { font-size: 15px; line-height: 20px; font-weight: 600; background: var(--fill); border: 1px solid var(--box); min-height: 42px; padding: 0 16px; transition: background-color .2s, color .2s; }
+  .c[aria-pressed=true] { background: var(--ink); color: var(--page); border-color: var(--ink); }
+  .row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; font-size: 15px; line-height: 20px; font-weight: 600; } .row > div { display: flex; flex-wrap: wrap; gap: 8px; }
+  select { font-size: 16px; font-weight: 500; background: var(--pick); border: 1px solid var(--box); height: 42px; min-width: 104px; padding: 0 10px; }
+  input[type=text], input[type=number] { font-size: 20px; font-weight: 500; background: none; border: 0; border-bottom: 1px solid var(--box); border-radius: 0; height: 44px; width: 100%; min-width: 0; padding: 0; }
+  input[type=range] { accent-color: var(--ink); width: 100%; height: 32px; margin: 0; cursor: pointer; }
+  .icon { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; transition: transform .4s cubic-bezier(.2, .7, .2, 1); } .icon:hover { transform: rotate(45deg); }
 
-  header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 56px; padding: 8px 24px; background: var(--card); border-bottom: 1px solid var(--line); }
-  .logo { font-size: 18px; font-weight: 500; margin-right: 12px; }
-  nav { display: flex; gap: 4px; }
-  nav button { border-color: transparent; background: none; color: var(--ink2); }
-  nav button[aria-current] { background: var(--raised); color: var(--ink); }
-  #status { margin-left: auto; font-size: 14px; color: var(--ink2); }
-  main { flex: 1; width: 100%; max-width: 1520px; margin: 0 auto; padding: 24px; display: flex; flex-direction: column; }
-  main > section { flex: 1; display: grid; gap: 16px; align-content: start; }
+  /* The scene behind everything */
+  #scenery, .veil { position: fixed; inset: 0; width: 100%; height: 100%; } #scenery { min-height: 700px; }
+  #ship { position: fixed; left: 0; top: 0; pointer-events: none; }
+  #sky-top { position: fixed; inset: 0 0 auto; height: 130px; background: var(--top); transition: background-color 1.2s; }
+  .sky { opacity: 0; transition: opacity 1.2s; } [data-sky=Dawn] .Dawn, [data-sky=Day] .Day, [data-sky=Sunset] .Sunset, [data-sky=Night] .Night { opacity: 1; }
+  .stars { opacity: var(--stars); } .halo { opacity: var(--halo); } .beam { opacity: var(--beam); } .stars, .halo, .beam { transition: opacity 1.2s; }
+  .back { fill: var(--back); } .mid { fill: var(--mid); } .ground { fill: var(--ground); } .disc { fill: var(--disc); } .back, .mid, .ground, .disc { transition: fill 1.2s; }
+  .wash { fill: var(--wash); opacity: var(--wash-by); transition: fill 1.2s, opacity 1.2s; } .gore { fill: var(--gore); } .gore2 { fill: var(--gore2); }
+  .sun { transform: var(--sun); transition: transform 1.6s cubic-bezier(.45, 0, .2, 1); } .cast { transition: transform 1.6s cubic-bezier(.45, 0, .2, 1), opacity 1.2s; }
+  .cast1 { transform: var(--cast1); opacity: var(--dark1); } .cast2 { transform: var(--cast2); opacity: var(--dark2); }
+  [data-down] .cast1 { transform: var(--down1); } [data-down] .cast2 { transform: var(--down2); }
+  .rise, .land { transition: transform .9s cubic-bezier(.45, 0, .2, 1); } .ship, .pad, #ship { transition: opacity .5s; }
+  .veil { pointer-events: none; } #side { background: linear-gradient(90deg, #00000080, #0000 58%); } #floor { background: linear-gradient(#0000 56%, #000000f0); } #dim { background: #000; opacity: 0; transition: opacity .7s; }
+  .plumbline { stroke: var(--ink); stroke-opacity: .5; } [data-line=off] .plumbline { stroke-opacity: 0; }
+  body:not([data-view=track]) .ship, body:not([data-view=track]) .pad, body:not([data-view=track]) #ship, [data-down] .pad { opacity: 0; }
+  [data-view=build] #dim { opacity: .5; } [data-view=analyze] #dim, [data-view=train] #dim { opacity: .86; }
+  [data-view=build] .land { transform: translateY(40px); } [data-view=analyze] .land, [data-view=train] .land { transform: translateY(460px); } [data-view=analyze] .rise, [data-view=train] .rise { transform: translateY(-800px); }
+  [data-theme=light] :is(.sky, .stars, .rise, .land, .veil, #sky-top) { display: none; }
 
-  #track { grid-template: auto 1fr / 1fr 360px; align-content: stretch; }
-  #phases { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; list-style: none; color: var(--muted); }
-  #phases li { border-top: 4px solid var(--raised); padding-top: 8px; }
-  #phases li.past { border-color: var(--ink2); }
-  #phases li[aria-current] { border-color: var(--accent); color: var(--ink); font-weight: 500; }
-  .flight { display: flex; flex-direction: column; min-height: 460px; }
-  .figures { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px 40px; }
-  .figures p { color: var(--ink2); }
-  .figures b { display: block; font-size: 28px; line-height: 32px; color: var(--ink); }
-  .figures span { display: block; font-size: 13px; color: var(--muted); }
-  .figures .big b { font-size: 80px; line-height: 76px; letter-spacing: -.02em; min-width: 200px; }
-  .flight .chart { flex: 1; min-height: 240px; margin-top: 16px; }
-  .attitude { display: flex; flex-direction: column; gap: 12px; }
-  .attitude svg { flex: 1; min-height: 280px; width: 100%; }
-  .attitude dl { display: grid; grid-template-columns: 1fr auto auto; gap: 4px 20px; }
-  .attitude dt, .attitude .h { color: var(--ink2); }
-  .attitude dd { text-align: right; min-width: 56px; }
+  header { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 28px; padding: 20px clamp(20px, 4vw, 56px); }
+  .logo { font-size: 26px; line-height: 20px; font-weight: 600; letter-spacing: .16em; }
+  nav { display: flex; gap: 28px; } nav button { font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .09em; background: none; border: 0; border-bottom: 2px solid transparent; padding: 14px 0; transition: border-color .3s; } nav button[aria-current] { border-color: var(--ink); }
+  #status { margin-left: auto; font-size: 15px; line-height: 20px; color: var(--ink2); max-width: 60ch; }
+  main { position: relative; flex: 1; display: flex; flex-direction: column; padding: 0 clamp(20px, 4vw, 56px) 32px; transition: opacity .26s, transform .4s cubic-bezier(.2, .7, .2, 1); } main.leaving { opacity: 0; transform: translateY(14px); }
 
-  #analyze { grid-template-columns: 264px 1fr; }
-  #flights { list-style: none; padding: 0; margin-top: 12px; display: grid; gap: 4px; max-height: 70vh; overflow: auto; }
-  #flights button { width: 100%; height: auto; padding: 8px 12px; text-align: left; border-color: transparent; white-space: normal; }
-  #flights button[aria-current] { background: var(--raised); }
-  #detail { display: grid; gap: 16px; min-width: 0; }
-  .bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-  .bar h1 { margin-right: auto; }
-  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
-  .bar label { display: flex; gap: 8px; } .bar select { width: 200px; }
-  #figures form { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px 16px; margin: 12px 0; }
-  #figures label { grid-template-columns: 1fr; gap: 4px; }
-  #cannot:empty, .key:empty { display: none; }
-  #altChart { height: 320px; } #speedChart, #tiltChart { height: 180px; }
+  #track { flex: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 32px; padding-top: clamp(16px, 6vh, 64px); }
+  .intro { max-width: 460px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; } .intro p { font-size: 19px; line-height: 28px; max-width: 34ch; margin: 4px 0 8px; }
+  .dash { display: flex; flex-wrap: wrap; align-items: center; gap: 20px 28px; }
+  .gauge { position: relative; width: 148px; height: 148px; display: grid; place-content: center; text-align: center; flex: none; } .gauge svg { position: absolute; inset: 0; fill: none; stroke: var(--ink); stroke-width: 4; } .gauge path:first-child { stroke-opacity: .3; }
+  .gauge i { font: 600 13px/16px inherit; font-size: 13px; line-height: 16px; font-style: normal; font-weight: 600; letter-spacing: .09em; } .gauge b { font-size: 40px; line-height: 44px; font-weight: 500; } .gauge span { font-size: 15px; line-height: 20px; }
+  .timeline { flex: 1 1 300px; min-width: 0; } #clock { text-align: center; font-size: 40px; line-height: 44px; font-weight: 500; } #liveChart { height: 92px; }
+  #phases { display: grid; grid-template-columns: repeat(5, 1fr); gap: 4px; padding: 0; margin-top: 8px; list-style: none; font-size: 13px; line-height: 18px; font-weight: 600; letter-spacing: .05em; color: var(--muted); text-align: center; }
+  #phases li { border-top: 3px solid var(--line); padding-top: 6px; } #phases li.past { border-color: var(--muted); } #phases li[aria-current] { border-color: var(--ink); color: var(--ink); }
+  .readings { border-collapse: collapse; font-size: 16px; line-height: 26px; flex: none; } .readings :is(th, td) { font-weight: 400; text-align: right; padding: 0 0 0 16px; } .readings th:first-child { text-align: left; padding: 0; } .readings td { font-weight: 600; min-width: 72px; }
 
-  #train { grid-template-columns: 360px 1fr; }
-  #train form { display: grid; gap: 24px; align-content: start; }
-  fieldset { border: 0; padding: 0; display: grid; gap: 12px; }
-  legend { font-weight: 500; margin-bottom: 8px; }
-  label { display: grid; grid-template-columns: 1fr 112px; align-items: center; gap: 12px; color: var(--ink2); }
-  label input, label select { width: 100%; color: var(--ink); }
-  label.wide { grid-template-columns: 1fr; gap: 4px; }
-  .result { display: flex; flex-direction: column; gap: 16px; }
-  #trainChart { height: 320px; }
-  .key { display: flex; gap: 20px; color: var(--ink2); font-size: 14px; }
-  .key i { display: inline-block; width: 16px; height: 0; border-top: 2px solid var(--accent); vertical-align: middle; margin-right: 8px; }
-  .key i.before { border-top: 2px dashed var(--muted); }
+  #build { display: flex; flex-wrap: wrap; gap: 24px 64px; flex: 1; } .controls { flex: 1 1 min(100%, 420px); max-width: 460px; display: flex; flex-direction: column; gap: 9px; } .controls h1 { font-size: clamp(40px, 4.4vw, 60px); margin-bottom: 4px; }
+  .controls input[type=text] { text-align: right; max-width: 200px; } .stage { position: relative; flex: 999 1 420px; min-width: 0; min-height: 560px; } #model { position: absolute; inset: 0; width: 100%; height: 100%; cursor: grab; touch-action: pan-y; } .stage p { position: absolute; inset: auto 0 0; text-align: center; pointer-events: none; }
+  .s { position: relative; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; background: none; border: 2px solid transparent; border-radius: 50%; cursor: pointer; transition: border-color .2s; } .s[aria-pressed=true] { border-color: var(--ink); } .swatches { gap: 0 !important; }
+  .s span { display: grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; border: 1px solid var(--box); } .s .wheel { border: 0; background: conic-gradient(#f33, #fb3, #ee3, #3c5, #3cd, #36f, #a3f, #f3a, #f33); } .s i { width: 14px; height: 14px; border-radius: 50%; } .s input { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; }
 
-  .chart { position: relative; touch-action: pan-y; }
-  .chart svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-  .chart text { font-size: 12px; fill: var(--muted); }
-  .chart .tip { position: absolute; bottom: 32px; pointer-events: none; background: var(--ink); color: var(--page); border-radius: 6px; padding: 4px 8px; font-size: 13px; white-space: nowrap; }
-  .empty { margin: auto; text-align: center; color: var(--ink2); max-width: 44ch; }
+  #analyze { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 32px 56px; padding-top: clamp(16px, 4vh, 40px); }
+  #flights { list-style: none; padding: 0; margin-top: 16px; display: grid; gap: 4px; max-height: 70vh; overflow: auto; scrollbar-width: thin; } #flights button { width: 100%; text-align: left; background: none; border: 0; border-left: 2px solid var(--line); padding: 8px 12px; font-size: 15px; line-height: 20px; } #flights button:hover, #flights button[aria-current] { border-color: var(--ink); } #flights button:not([aria-current]) { color: var(--ink2); } #flights span { color: var(--muted); }
+  #detail { display: grid; gap: 36px; min-width: 0; align-content: start; } .bar { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; } .bar > div { margin-right: auto; } .bar label { display: grid; gap: 4px; font-size: 15px; line-height: 20px; } .bar select { width: 200px; height: 52px; }
+  .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(116px, 1fr)); gap: 28px 20px; } .stat b { display: block; font-size: 14px; line-height: 20px; font-weight: 600; letter-spacing: .06em; } .stat strong { font-size: 40px; line-height: 48px; font-weight: 500; } .stat small { font-size: 19px; margin-left: 6px; } .stat span { display: block; font-size: 15px; line-height: 20px; color: var(--muted); }
+  .pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 380px), 1fr)); gap: 36px 56px; } #figures h2 { margin-bottom: 4px; }
+  .fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px 24px; margin: 12px 0; align-items: end; } .fields label, #train label { display: block; font-size: 15px; line-height: 20px; color: var(--ink2); } .fields input, #train input, #train select { color: var(--ink); }
+  #cannot:empty, .key:empty { display: none; } #altChart { height: 340px; } #speedChart, #tiltChart { height: 200px; }
 
-  @media (max-width: 900px) {
-    main { padding: 16px; } header { padding: 8px 16px; }
-    #track, #analyze, #train, .pair { grid-template-columns: 1fr; }
-    .figures .big b { font-size: 56px; line-height: 56px; min-width: 0; }
-    #phases { font-size: 13px; }
+  #train { display: flex; flex-wrap: wrap; gap: 48px 80px; padding-top: clamp(16px, 4vh, 40px); } #train form { flex: 1 1 300px; max-width: 420px; display: grid; gap: 24px; align-content: start; } fieldset { border: 0; padding: 0; min-width: 0; } legend { font-weight: 600; font-size: 20px; margin-bottom: 8px; padding: 0; } #train .two { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 24px; align-items: end; margin-top: 12px; } #train select { width: 100%; }
+  .result { flex: 999 1 520px; min-width: 0; display: flex; flex-direction: column; gap: 20px; } .result h1 { font-size: clamp(36px, 4.4vw, 60px); margin-bottom: 12px; } #trainChart { height: 360px; } #train .bar { align-items: center; }
+  .key { display: flex; flex-wrap: wrap; gap: 4px 20px; color: var(--ink2); font-size: 15px; line-height: 20px; margin-top: 4px; } .key i { display: inline-block; width: 18px; border-top: 2.5px solid var(--ink); vertical-align: middle; margin-right: 8px; } .key i.before { border-top: 2px dashed var(--muted); }
+
+  .chart { position: relative; touch-action: pan-y; } .chart > svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; } .chart text { font-size: 14px; fill: var(--muted); }
+  .chart .tip { position: absolute; bottom: 32px; pointer-events: none; background: var(--ink); color: var(--page); padding: 4px 8px; font-size: 14px; line-height: 20px; white-space: nowrap; }
+
+  #shade { position: fixed; inset: 0; z-index: 2; border: 0; padding: 0; background: #00000059; opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #settings { position: fixed; z-index: 3; inset: 0 0 0 auto; width: min(400px, 100%); overflow-y: auto; scrollbar-width: thin; padding: 16px 24px 28px; background: var(--panel); transform: translateX(100%); visibility: hidden; transition: transform .4s cubic-bezier(.2, .7, .2, 1), visibility .4s; display: flex; flex-direction: column; gap: 10px; }
+  [data-settings] #settings { transform: none; visibility: visible; } [data-settings] #shade { opacity: 1; pointer-events: auto; }
+  #settings > * { flex-shrink: 0; } #settings h3 { margin-top: 12px; font-size: 14px; line-height: 20px; font-weight: 600; color: var(--muted); } #settings .c { padding: 0 12px; } #settings .row { min-height: 42px; } #settings .top { display: flex; align-items: center; justify-content: space-between; } #settings h2 { font-size: 26px; text-transform: uppercase; }
+  #skies { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; } #skies .c { padding: 0; }
+
+  @media (max-width: 700px) {
+    header { gap: 0 20px; } nav { order: 3; gap: 24px; } header .icon { order: 4; margin-left: auto; } #status { order: 2; font-size: 14px; max-width: 55%; text-align: right; }
+    #scenery { top: 125px; height: 580px; min-height: 0; } .lamp { display: none; } .intro { max-width: 236px; } .intro h1 { font-size: 38px; } .intro .b { padding: 12px 18px; } #track { gap: 150px; }
+    #analyze { grid-template-columns: minmax(0, 1fr); } #flights { max-height: 200px; } .stage { order: -1; min-height: 380px; } .readings { width: 100%; }
   }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 </style>
+<body data-view="track">
+
+<div id="sky-top"></div>
+<svg id="scenery" aria-hidden="true" viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">
+<defs>
+<linearGradient id="skyDawn" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0c1733"/><stop offset="0.3" stop-color="#2b3158"/><stop offset="0.46" stop-color="#74507a"/><stop offset="0.58" stop-color="#d9827a"/><stop offset="0.68" stop-color="#f9c893"/></linearGradient><linearGradient id="skyDay" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0e3f80"/><stop offset="0.34" stop-color="#2465a8"/><stop offset="0.54" stop-color="#649fd0"/><stop offset="0.68" stop-color="#cfe4f0"/></linearGradient><linearGradient id="skySunset" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#0a0c1f"/><stop offset="0.3" stop-color="#2a1f45"/><stop offset="0.46" stop-color="#7d3552"/><stop offset="0.58" stop-color="#d8603f"/><stop offset="0.68" stop-color="#ffba66"/></linearGradient><linearGradient id="skyNight" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#010204"/><stop offset="0.4" stop-color="#06101c"/><stop offset="0.54" stop-color="#12283c"/><stop offset="0.64" stop-color="#2b475c"/><stop offset="0.72" stop-color="#4a6577"/></linearGradient><radialGradient id="halo"><stop offset="0" stop-color="#fff" stop-opacity=".6"/><stop offset=".25" stop-color="#ffeccb" stop-opacity=".28"/><stop offset="1" stop-color="#ffeccb" stop-opacity="0"/></radialGradient>
+<linearGradient id="fire" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff"/><stop offset=".25" stop-color="#ffe2b0"/><stop offset=".6" stop-color="#ff9a4a" stop-opacity=".75"/><stop offset="1" stop-color="#ff7a30" stop-opacity="0"/></linearGradient>
+<radialGradient id="glow"><stop offset="0" stop-color="#ffc58a" stop-opacity=".55"/><stop offset="1" stop-color="#ffc58a" stop-opacity="0"/></radialGradient>
+<radialGradient id="slab"><stop offset="0" stop-color="#8e99a3"/><stop offset=".45" stop-color="#4d5862"/><stop offset="1" stop-color="#232c34"/></radialGradient>
+<linearGradient id="beamL"><stop offset="0" stop-color="#dcebf7" stop-opacity=".3"/><stop offset="1" stop-color="#dcebf7" stop-opacity="0"/></linearGradient>
+<linearGradient id="beamR"><stop offset="0" stop-color="#dcebf7" stop-opacity="0"/><stop offset="1" stop-color="#dcebf7" stop-opacity=".3"/></linearGradient>
+<radialGradient id="shine"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+<filter id="dark" x="-20%" y="-10%" width="140%" height="120%"><feColorMatrix values="0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 0 1 0"/><feGaussianBlur stdDeviation="1.4"/></filter>
+</defs>
+<rect class="sky Dawn" width="1440" height="900" fill="url(#skyDawn)"/><rect class="sky Day" width="1440" height="900" fill="url(#skyDay)"/><rect class="sky Sunset" width="1440" height="900" fill="url(#skySunset)"/><rect class="sky Night" width="1440" height="900" fill="url(#skyNight)"/>
+<g class="stars">
+<path d="M483 310h0M211 405h0M980 158h0M184 68h0M40 411h0M1125 296h0M120 227h0M1065 549h0M737 283h0M353 108h0M536 219h0M52 266h0M556 198h0M337 317h0M593 381h0M177 345h0M1375 397h0M1036 254h0M364 253h0M969 286h0M182 560h0M614 7h0M597 319h0M1041 199h0M847 433h0M1226 295h0M882 462h0M330 238h0M624 265h0M88 83h0M94 473h0M1282 287h0M1062 547h0M1327 482h0M1435 351h0M297 200h0M136 422h0M415 451h0M565 188h0M728 446h0M1205 328h0M1299 203h0M662 103h0M126 234h0M568 243h0M250 339h0M363 297h0M940 26h0M87 365h0M1428 84h0M585 334h0M37 330h0M591 329h0M313 420h0M1270 79h0M600 196h0M909 299h0M279 256h0M781 162h0M678 9h0M744 45h0M931 173h0M747 371h0M594 99h0M899 212h0M868 212h0M232 60h0M127 56h0M345 153h0M1242 41h0M1118 502h0M1193 255h0M658 36h0M250 541h0M599 419h0M1334 205h0M978 206h0M495 449h0M840 503h0M75 224h0M862 454h0M509 438h0M441 510h0M384 32h0M75 260h0M518 248h0M1076 213h0M474 427h0M535 145h0M665 52h0" stroke="#fff" stroke-width="1.4" stroke-linecap="round"/><path d="M644 119h0M1166 412h0M1337 41h0M1012 396h0M190 440h0M431 169h0M689 303h0M1345 482h0M1315 322h0M860 540h0M440 274h0M693 401h0M1016 76h0M573 195h0M91 404h0M1268 130h0M551 61h0M342 475h0" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></g>
+<g class="rise"><g class="sun"><circle r="170" fill="url(#halo)" class="halo"/><circle r="24" class="disc"/></g></g>
+<g class="land"><g id="back"><path d="M0 1800V574.7L0 574.7 8 575.7 16 576.5 24 577.0 32 577.3 40 577.4 48 577.2 56 576.7 64 576.0 72 575.0 80 573.8 88 572.5 96 571.0 104 569.3 112 567.7 120 565.9 128 564.2 136 562.5 144 560.9 152 559.4 160 558.1 168 556.9 176 556.0 184 555.3 192 554.8 200 554.5 208 554.5 216 554.6 224 555.0 232 555.6 240 556.3 248 557.2 256 558.1 264 559.1 272 560.1 280 561.1 288 562.1 296 563.0 304 563.7 312 564.4 320 564.9 328 565.3 336 565.5 344 565.5 352 565.4 360 565.1 368 564.7 376 564.1 384 563.4 392 562.7 400 561.9 408 561.1 416 560.2 424 559.4 432 558.5 440 557.8 448 557.0 456 556.4 464 555.8 472 555.2 480 554.7 488 554.3 496 553.8 504 553.4 512 552.9 520 552.4 528 551.9 536 551.2 544 550.4 552 549.5 560 548.4 568 547.1 576 545.7 584 544.1 592 542.2 600 540.2 608 538.1 616 535.7 624 533.3 632 530.7 640 528.1 648 525.5 656 522.9 664 520.4 672 518.0 680 515.7 688 513.6 696 511.7 704 510.0 712 508.7 720 507.6 728 506.9 736 506.5 744 506.4 752 506.7 760 507.2 768 508.0 776 509.2 784 510.5 792 512.1 800 513.8 808 515.6 816 517.6 824 519.6 832 521.7 840 523.7 848 525.7 856 527.6 864 529.5 872 531.3 880 532.9 888 534.4 896 535.8 904 537.1 912 538.3 920 539.5 928 540.5 936 541.5 944 542.5 952 543.5 960 544.5 968 545.5 976 546.6 984 547.7 992 548.9 1000 550.1 1008 551.5 1016 552.9 1024 554.3 1032 555.8 1040 557.3 1048 558.8 1056 560.3 1064 561.7 1072 563.0 1080 564.2 1088 565.3 1096 566.2 1104 566.9 1112 567.4 1120 567.7 1128 567.8 1136 567.7 1144 567.3 1152 566.7 1160 566.0 1168 565.1 1176 564.0 1184 562.8 1192 561.6 1200 560.3 1208 559.0 1216 557.7 1224 556.6 1232 555.5 1240 554.6 1248 553.9 1256 553.4 1264 553.1 1272 553.1 1280 553.2 1288 553.7 1296 554.3 1304 555.2 1312 556.3 1320 557.5 1328 558.9 1336 560.4 1344 561.9 1352 563.5 1360 565.1 1368 566.7 1376 568.2 1384 569.6 1392 570.8 1400 571.9 1408 572.8 1416 573.5 1424 574.0 1432 574.3 1440 574.4V1800Z" class="back"/></g>
+<g id="mid"><path d="M0 1800V591.5L0 591.5 8 590.9 16 590.0 24 588.8 32 587.5 40 586.0 48 584.4 56 582.8 64 581.2 72 579.6 80 578.2 88 576.8 96 575.7 104 574.6 112 573.8 120 573.0 128 572.4 136 571.9 144 571.4 152 571.0 160 570.5 168 570.1 176 569.5 184 569.0 192 568.3 200 567.6 208 566.9 216 566.2 224 565.6 232 565.0 240 564.6 248 564.4 256 564.5 264 564.9 272 565.6 280 566.7 288 568.1 296 569.9 304 572.0 312 574.5 320 577.2 328 580.1 336 583.2 344 586.3 352 589.4 360 592.4 368 595.3 376 597.9 384 600.2 392 602.3 400 604.0 408 605.3 416 606.4 424 607.0 432 607.4 440 607.6 448 607.5 456 607.3 464 607.0 472 606.6 480 606.2 488 605.8 496 605.5 504 605.2 512 605.0 520 604.8 528 604.7 536 604.6 544 604.4 552 604.2 560 603.9 568 603.5 576 602.9 584 602.2 592 601.3 600 600.3 608 599.1 616 597.8 624 596.4 632 595.0 640 593.6 648 592.2 656 591.0 664 589.9 672 589.1 680 588.6 688 588.3 696 588.3 704 588.5 712 589.1 720 589.8 728 590.8 736 591.9 744 593.0 752 594.2 760 595.3 768 596.2 776 596.9 784 597.4 792 597.6 800 597.5 808 597.0 816 596.2 824 595.1 832 593.8 840 592.1 848 590.3 856 588.4 864 586.4 872 584.4 880 582.4 888 580.5 896 578.8 904 577.1 912 575.7 920 574.4 928 573.3 936 572.3 944 571.5 952 570.8 960 570.1 968 569.4 976 568.8 984 568.1 992 567.4 1000 566.7 1008 565.9 1016 565.1 1024 564.4 1032 563.6 1040 563.0 1048 562.6 1056 562.3 1064 562.2 1072 562.5 1080 563.0 1088 564.0 1096 565.2 1104 566.9 1112 568.9 1120 571.2 1128 573.7 1136 576.5 1144 579.4 1152 582.5 1160 585.5 1168 588.4 1176 591.2 1184 593.8 1192 596.2 1200 598.2 1208 599.9 1216 601.3 1224 602.3 1232 603.0 1240 603.3 1248 603.5 1256 603.4 1264 603.1 1272 602.8 1280 602.4 1288 601.9 1296 601.6 1304 601.2 1312 601.0 1320 600.9 1328 600.8 1336 600.9 1344 600.9 1352 601.1 1360 601.2 1368 601.2 1376 601.2 1384 601.1 1392 600.8 1400 600.4 1408 599.9 1416 599.2 1424 598.4 1432 597.5 1440 596.6V1800Z" class="mid"/></g>
+<g id="near"><path d="M0 690Q360 664 720 680T1440 672V2600H0Z" class="ground"/><g class="pad">
+<ellipse cx="850" cy="738" rx="330" ry="30" fill="#1b232b"/><ellipse cx="850" cy="735" rx="300" ry="25" fill="url(#slab)"/><ellipse cx="850" cy="735" rx="300" ry="25" class="wash"/>
+<path d="M640 735H1060M850 711V760M700 717L660 752M1000 717L1040 752" stroke="#0a0f14" stroke-width="1.5" opacity=".7"/>
+</g>
+<g class="ship"><g class="cast cast1"><g filter="url(#dark)"><use href="#frame" class="pad"/><image class="shadow"/></g></g><g class="cast cast2"><g filter="url(#dark)"><use href="#frame" class="pad"/><image class="shadow"/></g></g></g>
+<g class="pad"><g class="lamp"><path d="M690 716L700 610" stroke="#4b5661" stroke-width="4"/><path d="M688 604h24v10h-24Z" fill="#dfe6ec"/><path d="M712 606L862 380 862 690 712 614Z" fill="url(#beamL)" class="beam"/></g>
+<path d="M1072 716L1062 610" stroke="#4b5661" stroke-width="4"/><path d="M1050 604h24v10h-24Z" fill="#dfe6ec"/><path d="M1050 606L842 380 842 690 1050 614Z" fill="url(#beamR)" class="beam"/>
+<g id="frame"><path d="M934 300L962 330M962 300L934 330M934 300H962M934 330L962 360M962 330L934 360M934 330H962M934 360L962 390M962 360L934 390M934 360H962M934 390L962 420M962 390L934 420M934 390H962M934 420L962 450M962 420L934 450M934 420H962M934 450L962 480M962 450L934 480M934 450H962M934 480L962 510M962 480L934 510M934 480H962M934 510L962 540M962 510L934 540M934 510H962M934 540L962 570M962 540L934 570M934 540H962M934 570L962 600M962 570L934 600M934 570H962M934 600L962 630M962 600L934 630M934 600H962M934 630L962 660M962 630L934 660M934 630H962M934 660L962 690M962 660L934 690M934 660H962" stroke="#5d6975" stroke-width="2" fill="none"/>
+<path d="M934 292V700" stroke="#59646f" stroke-width="4"/><path d="M962 292V700" stroke="#a5b0ba" stroke-width="5"/>
+<path d="M928 286H968V294H928ZM926 448H970V453H926ZM926 568H970V573H926Z" fill="#7b8793"/><path d="M948 286V232" stroke="#7b8793" stroke-width="2"/><circle cx="948" cy="230" r="10" fill="#ff3b30" opacity=".25"/><circle cx="948" cy="230" r="3.5" fill="#ff6257"/>
+<path id="arm" stroke="#a5b0ba" stroke-width="7"/><path id="clampArm" stroke="#dfe6ec" stroke-width="5"/>
+<path d="M790 706L766 736H782L806 706ZM910 706L934 736H918L894 706Z" fill="#38424c"/><path d="M850 704L812 738H888Z" fill="#59646f"/><path d="M850 704L888 738H862Z" fill="#2b343d"/>
+<path d="M768 690H972L980 698H760Z" fill="#a5b0ba"/><path d="M760 698H980V709H760Z" fill="#4b5661"/><path d="M826 690H874L878 698H822Z" fill="#0a0e12"/>
+<path d="M764 709l8 -11h9l-8 11ZM782 709l8 -11h9l-8 11ZM800 709l8 -11h9l-8 11ZM818 709l8 -11h9l-8 11ZM836 709l8 -11h9l-8 11ZM854 709l8 -11h9l-8 11ZM872 709l8 -11h9l-8 11ZM890 709l8 -11h9l-8 11ZM908 709l8 -11h9l-8 11ZM926 709l8 -11h9l-8 11ZM944 709l8 -11h9l-8 11ZM962 709l8 -11h9l-8 11Z" fill="#e3b341"/>
+<path id="posts" stroke="#a5b0ba" stroke-width="5"/>
+</g></g></g></g>
+<g class="ship"><g id="lift">
+<path d="M850 90V720" class="plumbline" stroke-width="1.5" stroke-dasharray="3 8"/>
+<g id="canopy" hidden>
+<path d="M760.1 199.1L850 286M781.2 203.2L850 286M812.8 205.9L850 286M850.0 206.9L850 286M887.2 205.9L850 286M918.8 203.2L850 286M939.9 199.1L850 286" stroke="#7d8893" stroke-width=".8"/><ellipse cx="850" cy="194.2" rx="97.3" ry="13" fill="#161c22"/><path d="M850 188.2L760.1 199.1M850 188.2L781.2 203.2M850 188.2L812.8 205.9M850 188.2L850.0 206.9M850 188.2L887.2 205.9M850 188.2L918.8 203.2M850 188.2L939.9 199.1" stroke="#39434d" stroke-width="1.2" fill="none"/>
+<path d="M850.0 100.0L833.5 101.2L817.4 104.8L802.3 110.6L788.6 118.5L776.6 128.3L766.7 139.7L759.2 152.4L754.3 166.0L752.1 180.0L752.7 194.2Q754.6 182.8 760.1 189.4L759.6 175.2L761.6 161.2L766.1 147.9L773.1 135.6L782.2 124.7L793.3 115.5L806.0 108.2L819.9 103.1L834.7 100.4L850.0 100.0Z" class="gore2"/><path d="M850.0 100.0L833.5 101.2L817.4 104.8L802.3 110.6L788.6 118.5L776.6 128.3L766.7 139.7L759.2 152.4L754.3 166.0L752.1 180.0L752.7 194.2Q754.6 182.8 760.1 189.4L759.6 175.2L761.6 161.2L766.1 147.9L773.1 135.6L782.2 124.7L793.3 115.5L806.0 108.2L819.9 103.1L834.7 100.4L850.0 100.0Z" fill="#05080c" opacity="0.18"/><path d="M850.0 100.0L834.7 100.4L819.9 103.1L806.0 108.2L793.3 115.5L782.2 124.7L773.1 135.6L766.1 147.9L761.6 161.2L759.6 175.2L760.1 189.4Q769.1 178.2 781.2 185.3L780.8 171.0L782.3 157.2L785.8 144.1L791.1 132.1L798.1 121.6L806.6 112.9L816.3 106.2L827.0 101.8L838.3 99.7L850.0 100.0Z" class="gore"/><path d="M850.0 100.0L834.7 100.4L819.9 103.1L806.0 108.2L793.3 115.5L782.2 124.7L773.1 135.6L766.1 147.9L761.6 161.2L759.6 175.2L760.1 189.4Q769.1 178.2 781.2 185.3L780.8 171.0L782.3 157.2L785.8 144.1L791.1 132.1L798.1 121.6L806.6 112.9L816.3 106.2L827.0 101.8L838.3 99.7L850.0 100.0Z" fill="#05080c" opacity="0.07"/><path d="M850.0 100.0L838.3 99.7L827.0 101.8L816.3 106.2L806.6 112.9L798.1 121.6L791.1 132.1L785.8 144.1L782.3 157.2L780.8 171.0L781.2 185.3Q796.0 174.7 812.8 182.6L812.5 168.3L813.4 154.5L815.3 141.5L818.1 129.7L821.9 119.5L826.5 111.2L831.8 104.9L837.5 100.9L843.7 99.2L850.0 100.0Z" class="gore2"/><path d="M850.0 100.0L838.3 99.7L827.0 101.8L816.3 106.2L806.6 112.9L798.1 121.6L791.1 132.1L785.8 144.1L782.3 157.2L780.8 171.0L781.2 185.3Q796.0 174.7 812.8 182.6L812.5 168.3L813.4 154.5L815.3 141.5L818.1 129.7L821.9 119.5L826.5 111.2L831.8 104.9L837.5 100.9L843.7 99.2L850.0 100.0Z" fill="#05080c" opacity="0.03"/><path d="M850.0 100.0L843.7 99.2L837.5 100.9L831.8 104.9L826.5 111.2L821.9 119.5L818.1 129.7L815.3 141.5L813.4 154.5L812.5 168.3L812.8 182.6Q831.0 172.8 850.0 181.6L850.0 167.3L850.0 153.5L850.0 140.6L850.0 128.9L850.0 118.8L850.0 110.6L850.0 104.4L850.0 100.5L850.0 99.1L850.0 100.0Z" class="gore"/><path d="M850.0 100.0L843.7 99.2L837.5 100.9L831.8 104.9L826.5 111.2L821.9 119.5L818.1 129.7L815.3 141.5L813.4 154.5L812.5 168.3L812.8 182.6Q831.0 172.8 850.0 181.6L850.0 167.3L850.0 153.5L850.0 140.6L850.0 128.9L850.0 118.8L850.0 110.6L850.0 104.4L850.0 100.5L850.0 99.1L850.0 100.0Z" fill="#05080c" opacity="0.07"/><path d="M850.0 100.0L850.0 99.1L850.0 100.5L850.0 104.4L850.0 110.6L850.0 118.8L850.0 128.9L850.0 140.6L850.0 153.5L850.0 167.3L850.0 181.6Q869.0 172.8 887.2 182.6L887.5 168.3L886.6 154.5L884.7 141.5L881.9 129.7L878.1 119.5L873.5 111.2L868.2 104.9L862.5 100.9L856.3 99.2L850.0 100.0Z" class="gore2"/><path d="M850.0 100.0L850.0 99.1L850.0 100.5L850.0 104.4L850.0 110.6L850.0 118.8L850.0 128.9L850.0 140.6L850.0 153.5L850.0 167.3L850.0 181.6Q869.0 172.8 887.2 182.6L887.5 168.3L886.6 154.5L884.7 141.5L881.9 129.7L878.1 119.5L873.5 111.2L868.2 104.9L862.5 100.9L856.3 99.2L850.0 100.0Z" fill="#05080c" opacity="0.19"/><path d="M850.0 100.0L856.3 99.2L862.5 100.9L868.2 104.9L873.5 111.2L878.1 119.5L881.9 129.7L884.7 141.5L886.6 154.5L887.5 168.3L887.2 182.6Q904.0 174.7 918.8 185.3L919.2 171.0L917.7 157.2L914.2 144.1L908.9 132.1L901.9 121.6L893.4 112.9L883.7 106.2L873.0 101.8L861.7 99.7L850.0 100.0Z" class="gore"/><path d="M850.0 100.0L856.3 99.2L862.5 100.9L868.2 104.9L873.5 111.2L878.1 119.5L881.9 129.7L884.7 141.5L886.6 154.5L887.5 168.3L887.2 182.6Q904.0 174.7 918.8 185.3L919.2 171.0L917.7 157.2L914.2 144.1L908.9 132.1L901.9 121.6L893.4 112.9L883.7 106.2L873.0 101.8L861.7 99.7L850.0 100.0Z" fill="#05080c" opacity="0.36"/><path d="M850.0 100.0L861.7 99.7L873.0 101.8L883.7 106.2L893.4 112.9L901.9 121.6L908.9 132.1L914.2 144.1L917.7 157.2L919.2 171.0L918.8 185.3Q930.9 178.2 939.9 189.4L940.4 175.2L938.4 161.2L933.9 147.9L926.9 135.6L917.8 124.7L906.7 115.5L894.0 108.2L880.1 103.1L865.3 100.4L850.0 100.0Z" class="gore2"/><path d="M850.0 100.0L861.7 99.7L873.0 101.8L883.7 106.2L893.4 112.9L901.9 121.6L908.9 132.1L914.2 144.1L917.7 157.2L919.2 171.0L918.8 185.3Q930.9 178.2 939.9 189.4L940.4 175.2L938.4 161.2L933.9 147.9L926.9 135.6L917.8 124.7L906.7 115.5L894.0 108.2L880.1 103.1L865.3 100.4L850.0 100.0Z" fill="#05080c" opacity="0.55"/><path d="M850.0 100.0L865.3 100.4L880.1 103.1L894.0 108.2L906.7 115.5L917.8 124.7L926.9 135.6L933.9 147.9L938.4 161.2L940.4 175.2L939.9 189.4Q945.4 182.8 947.3 194.2L947.9 180.0L945.7 166.0L940.8 152.4L933.3 139.7L923.4 128.3L911.4 118.5L897.7 110.6L882.6 104.8L866.5 101.2L850.0 100.0Z" class="gore"/><path d="M850.0 100.0L865.3 100.4L880.1 103.1L894.0 108.2L906.7 115.5L917.8 124.7L926.9 135.6L933.9 147.9L938.4 161.2L940.4 175.2L939.9 189.4Q945.4 182.8 947.3 194.2L947.9 180.0L945.7 166.0L940.8 152.4L933.3 139.7L923.4 128.3L911.4 118.5L897.7 110.6L882.6 104.8L866.5 101.2L850.0 100.0Z" fill="#05080c" opacity="0.55"/>
+<path d="M850.0 100.0L833.5 101.2L817.4 104.8L802.3 110.6L788.6 118.5L776.6 128.3L766.7 139.7L759.2 152.4L754.3 166.0L752.1 180.0L752.7 194.2M850.0 100.0L834.7 100.4L819.9 103.1L806.0 108.2L793.3 115.5L782.2 124.7L773.1 135.6L766.1 147.9L761.6 161.2L759.6 175.2L760.1 189.4M850.0 100.0L838.3 99.7L827.0 101.8L816.3 106.2L806.6 112.9L798.1 121.6L791.1 132.1L785.8 144.1L782.3 157.2L780.8 171.0L781.2 185.3M850.0 100.0L843.7 99.2L837.5 100.9L831.8 104.9L826.5 111.2L821.9 119.5L818.1 129.7L815.3 141.5L813.4 154.5L812.5 168.3L812.8 182.6M850.0 100.0L850.0 99.1L850.0 100.5L850.0 104.4L850.0 110.6L850.0 118.8L850.0 128.9L850.0 140.6L850.0 153.5L850.0 167.3L850.0 181.6M850.0 100.0L856.3 99.2L862.5 100.9L868.2 104.9L873.5 111.2L878.1 119.5L881.9 129.7L884.7 141.5L886.6 154.5L887.5 168.3L887.2 182.6M850.0 100.0L861.7 99.7L873.0 101.8L883.7 106.2L893.4 112.9L901.9 121.6L908.9 132.1L914.2 144.1L917.7 157.2L919.2 171.0L918.8 185.3M850.0 100.0L865.3 100.4L880.1 103.1L894.0 108.2L906.7 115.5L917.8 124.7L926.9 135.6L933.9 147.9L938.4 161.2L940.4 175.2L939.9 189.4M850.0 100.0L866.5 101.2L882.6 104.8L897.7 110.6L911.4 118.5L923.4 128.3L933.3 139.7L940.8 152.4L945.7 166.0L947.9 180.0L947.3 194.2" stroke="#05080c" stroke-opacity=".35" stroke-width="1" fill="none"/><ellipse cx="850" cy="99.5" rx="9" ry="2.6" fill="#0d1217"/><ellipse cx="822" cy="132" rx="26" ry="20" fill="url(#shine)" transform="rotate(-24 822 132)"/>
+<path d="M752.7 194.2L850 286M760.1 189.4L850 286M781.2 185.3L850 286M812.8 182.6L850 286M850.0 181.6L850 286M887.2 182.6L850 286M918.8 185.3L850 286M939.9 189.4L850 286M947.3 194.2L850 286" stroke="#e6eaed" stroke-width="1"/><path d="M850 284V304" stroke="#e6eaed" stroke-width="2.5"/><circle cx="850" cy="286" r="2.8" fill="#a5b0ba"/>
+</g>
+<g id="leaning"><g id="flame" hidden><circle cx="850" cy="720" r="150" fill="url(#glow)"/><path id="fireShape" fill="url(#fire)"/></g>
+<g id="flat" hidden><path d="M832 600L804 654V666L832 652ZM868 600L896 654V666L868 652Z" fill="#59646f"/><path d="M832 372C833 336 843 312 850 300 857 312 867 336 868 372V656H832Z" fill="#dfe3e6"/></g></g>
+</g></g>
+</svg>
+<canvas id="ship" role="img" aria-label="The rocket, tilted as the board reports it"></canvas>
+<div class="veil" id="floor"></div><div class="veil" id="side"></div><div class="veil" id="dim"></div>
 
 <header>
   <span class="logo">Plumb.</span>
-  <nav aria-label="Views">
-    <button data-view="track" aria-current="page">Track</button>
-    <button data-view="analyze">Analyze</button>
-    <button data-view="train">Train</button>
-  </nav>
+  <nav aria-label="Views"><button data-go="track" aria-current="page">Track</button><button data-go="analyze">Analyze</button><button data-go="train">Train</button></nav>
+  <button class="icon" id="gear" aria-label="Settings" aria-expanded="false"><svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M18.97 10.21L21.88 10.44L21.88 13.56L18.97 13.79L18.20 15.67L20.09 17.88L17.88 20.09L15.67 18.20L13.79 18.97L13.56 21.88L10.44 21.88L10.21 18.97L8.33 18.20L6.12 20.09L3.91 17.88L5.80 15.67L5.03 13.79L2.12 13.56L2.12 10.44L5.03 10.21L5.80 8.33L3.91 6.12L6.12 3.91L8.33 5.80L10.21 5.03L10.44 2.12L13.56 2.12L13.79 5.03L15.67 5.80L17.88 3.91L20.09 6.12L18.20 8.33Z"/><circle cx="12" cy="12" r="3.2"/></svg></button>
   <span id="status" role="status">Not connected</span>
-  <select id="baud" aria-label="Baud rate"><option>9600</option><option>57600</option><option selected>115200</option></select>
-  <button id="theme"></button>
-  <button id="simulate">Simulate a flight</button>
-  <button id="connect" class="primary">Connect</button>
 </header>
 
 <main>
   <section id="track">
-    <ol id="phases"><li>Pad</li><li>Boost</li><li>Coast</li><li>Descent</li><li>Landed</li></ol>
-    <div class="card flight">
-      <div class="figures">
-        <p class="big">Height, m<b id="fAlt">–</b></p>
-        <p>Highest, m<b id="fMax">–</b></p>
-        <p>Speed, m/s<b id="fVel">–</b></p>
-        <p>Acceleration, g<b id="fAcc">–</b></p>
-        <p>Flight time, s<b id="fTime">–</b></p>
-      </div>
-      <div class="chart" id="liveChart"></div>
+    <div class="intro">
+      <h1 id="title">Standby</h1><p id="about"></p>
+      <button class="b primary" id="connect">Connect</button>
+      <button class="b" id="simulate">Simulate a flight</button>
+      <button class="b" id="customize">Customize rocket</button>
     </div>
-    <div class="card attitude">
-      <h2>Lean from vertical</h2>
-      <svg id="rocket" viewBox="24 0 232 336" role="img" aria-label="Rocket pitch and yaw against a plumb line"></svg>
-      <dl>
-        <span></span><span class="h">Pitch</span><span class="h">Yaw</span>
-        <dt>Rocket</dt><dd id="pitch">–</dd><dd id="yaw">–</dd>
-        <dt>Motor</dt><dd id="gimbalP">–</dd><dd id="gimbalY">–</dd>
-      </dl>
+    <div class="dash">
+      <div class="gauge"><svg viewBox="0 0 148 148" aria-hidden="true"><path d="M27 121A66 66 0 1 1 121 121"/><path id="speedArc" d="M27 121A66 66 0 1 1 121 121" pathLength="100" stroke-dasharray="0 200"/></svg><i>Speed</i><b id="fVel">–</b><span data-unit="speed"></span></div>
+      <div class="gauge"><svg viewBox="0 0 148 148" aria-hidden="true"><path d="M27 121A66 66 0 1 1 121 121"/><path id="heightArc" d="M27 121A66 66 0 1 1 121 121" pathLength="100" stroke-dasharray="0 200"/></svg><i>Height</i><b id="fAlt">–</b><span data-unit="height"></span></div>
+      <div class="timeline"><p id="clock">T+00:00.0</p><div class="chart" id="liveChart"></div><ol id="phases"><li>Pad</li><li>Boost</li><li>Coast</li><li>Descent</li><li>Landed</li></ol></div>
+      <table class="readings">
+        <tr><th></th><th>Pitch</th><th>Yaw</th></tr>
+        <tr><th>Rocket</th><td id="pitch">–</td><td id="yaw">–</td></tr>
+        <tr><th>Motor</th><td id="gimbalP">–</td><td id="gimbalY">–</td></tr>
+        <tr><th>Highest</th><td colspan="2" id="fMax">–</td></tr>
+        <tr><th>Load</th><td colspan="2" id="fAcc">–</td></tr>
+      </table>
     </div>
   </section>
 
+  <section id="build" hidden>
+    <div class="controls">
+      <h1>Your rocket</h1>
+      <div class="row"><label for="name">Name on the side</label><input type="text" id="name" maxlength="12"></div>
+      <div class="row" role="group" aria-label="Nose"><span>Nose</span><div data-look="nose"></div></div>
+      <div class="row" role="group" aria-label="Fins"><span>Fins</span><div data-look="fins"></div></div>
+      <div class="row" role="group" aria-label="Motor steering"><span>Motor steering (TVC)</span><div data-look="tvc"></div></div>
+      <div class="row" role="group" aria-label="Parachute"><span>Parachute</span><div data-look="chute"></div></div>
+      <div><div class="row"><label for="length">Length</label><output id="lengthText"></output></div><input type="range" id="length" min="60" max="130" step="1"></div>
+      <div><div class="row"><label for="width">Width</label><output id="widthText"></output></div><input type="range" id="width" min="6" max="16" step="0.5"></div>
+      <div><div class="row"><label for="finSize">Fin size</label><output id="finSizeText"></output></div><input type="range" id="finSize" min="0.5" max="1.3" step="0.05"></div>
+      <div class="row" role="group" aria-label="Body color"><span>Body</span><div class="swatches" data-look="body"></div></div>
+      <div class="row" role="group" aria-label="Nose and fin color"><span>Nose and fins</span><div class="swatches" data-look="trim"></div></div>
+      <div class="bar"><button class="b" id="built">Done</button><button class="b quiet" id="resetLook">Reset</button></div>
+      <p class="note" id="tip"></p>
+    </div>
+    <div class="stage"><canvas id="model" tabindex="0" role="img" aria-label="3D model of your rocket. Arrow keys turn it"></canvas><p class="note">Drag to turn</p></div>
+  </section>
+
   <section id="analyze" hidden>
-    <aside class="card">
-      <button id="import">Import CSV</button><input id="file" type="file" accept=".csv,.txt" hidden>
-      <ul id="flights"></ul>
-    </aside>
+    <aside><button class="b" id="import">Import CSV</button><input id="file" type="file" accept=".csv,.txt" hidden><ul id="flights"></ul></aside>
     <div id="detail"></div>
   </section>
 
   <section id="train" hidden>
-    <form class="card">
+    <form id="trainer">
       <fieldset>
         <legend>How hard the motor steers</legend>
-        <label class="wide">Learn from<select name="source"></select></label>
-        <div id="motor" style="display:grid;gap:12px">
-          <label>Average thrust, N<input name="thrust" type="number" min="0.1" step="any" value="18" required></label>
-          <label>Rocket mass, g<input name="mass" type="number" min="1" step="any" value="1000" required></label>
-          <label>Rocket length, cm<input name="body" type="number" min="1" step="any" value="100" required></label>
-          <label>Motor pivot to balance point, cm<input name="arm" type="number" min="0.1" step="any" value="45" required></label>
+        <label>Learn from<select name="source"></select></label>
+        <div class="two">
+          <label class="motor">Average thrust, <span data-unit="force"></span><input name="thrust" type="number" step="any" data-type="force" data-si="18" required></label>
+          <label class="motor">Rocket mass, <span data-unit="mass"></span><input name="mass" type="number" step="any" data-type="mass" data-si="1000" required></label>
+          <label class="motor">Rocket length, <span data-unit="length"></span><input name="body" type="number" step="any" data-type="length" data-si="100" required></label>
+          <label class="motor">Motor pivot to balance point, <span data-unit="length"></span><input name="arm" type="number" step="any" data-type="length" data-si="45" required></label>
+          <label>Servo response, <span data-unit="response"></span><input name="servo" type="number" step="any" data-type="response" data-si="40" data-lo="5" data-hi="300" required></label>
         </div>
-        <label>Servo response, ms<input name="servo" type="number" min="5" max="300" step="any" value="40" required></label>
       </fieldset>
       <fieldset>
         <legend>Gains on the board now</legend>
-        <label>Lean (Kp)<input name="kp" type="number" min="0" max="10" step="any" value="0" required></label>
-        <label>Lean over time (Ki)<input name="ki" type="number" min="0" max="10" step="any" value="0" required></label>
-        <label>Turn rate (Kd)<input name="kd" type="number" min="0" max="10" step="any" value="0" required></label>
+        <div class="two">
+          <label>Lean (Kp)<input name="kp" type="number" step="any" data-si="0" data-lo="0" data-hi="10" required></label>
+          <label>Lean over time (Ki)<input name="ki" type="number" step="any" data-si="0" data-lo="0" data-hi="10" required></label>
+          <label>Turn rate (Kd)<input name="kd" type="number" step="any" data-si="0" data-lo="0" data-hi="10" required></label>
+        </div>
       </fieldset>
-      <button class="primary" id="go">Train</button>
+      <button class="b primary" id="go">Train</button>
     </form>
-    <div class="card result">
+    <div class="result">
       <div><h1 id="verdict"></h1><p class="note" id="verdictNote"></p></div>
       <div class="key" id="key" hidden><span><i></i>Trained</span><span><i class="before"></i>On the board now</span></div>
       <div class="chart" id="trainChart"></div>
-      <div class="figures" id="gains" hidden>
-        <p>Kp<b id="gKp"></b></p><p>Ki<b id="gKi"></b></p><p>Kd<b id="gKd"></b></p>
-      </div>
-      <div class="bar"><button id="send" disabled>Send gains to board</button><button id="testGimbal" disabled>Test motor mount</button><span class="note" id="sendNote" role="status"></span></div>
+      <div class="stats" id="gains" hidden><p class="stat"><b>Kp</b><strong id="gKp"></strong></p><p class="stat"><b>Ki</b><strong id="gKi"></strong></p><p class="stat"><b>Kd</b><strong id="gKd"></strong></p></div>
+      <div class="bar"><button class="b" id="send" disabled>Send gains to board</button><button class="b" id="testGimbal" disabled>Test motor mount</button></div>
+      <p class="note" id="sendNote" role="status"></p>
     </div>
   </section>
 </main>
+
+<button id="shade" tabindex="-1" aria-hidden="true"></button>
+<aside id="settings" role="dialog" aria-label="Settings">
+  <div class="top"><h2>Settings</h2><button class="icon" id="closeSettings" aria-label="Close settings"><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M5 5L19 19M19 5L5 19"/></svg></button></div>
+  <h3>Board</h3>
+  <div class="row"><label for="baud">Baud rate</label><select id="baud"><option>9600</option><option>57600</option><option>115200</option></select></div>
+  <h3>Screen</h3>
+  <div id="skies" role="group" aria-label="Time of day" data-set="sky"></div>
+  <div class="row" role="group" aria-label="Sunlight screen"><span>Sunlight screen</span><div data-set="bright"></div></div>
+  <div class="row" role="group" aria-label="Plumb line"><span>Plumb line</span><div data-set="line"></div></div>
+  <div class="row" role="group" aria-label="Motor swivel"><span>Motor swivel</span><div data-set="swivel"></div></div>
+  <div class="row" role="group" aria-label="Simulation speed"><span>Simulation</span><div data-set="pace"></div></div>
+  <h3>Units</h3>
+  <div class="row" role="group" aria-label="System"><span>System</span><div id="systems"></div></div>
+  <div id="units" style="display: contents"></div>
+  <button class="b" id="restore">Restore defaults</button>
+</aside>
+
 <script src="core.js"></script>
+<script src="scene.js"></script>
 <script src="app.js"></script>
+</body>
 </html>

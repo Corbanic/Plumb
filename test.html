@@ -45,6 +45,13 @@ const ROCKETS = {
 
   ok('checksum accepts a whole row', unseal('100,1.5*' + checksum('100,1.5')) === '100,1.5');
   const sealedRow = '100,81.5,9.8,0.10,-0.20,0.00,0.00', sent = `${sealedRow}*${checksum(sealedRow)}`;
+  { // the simulated flight with its two switches
+    const fly = o => { const rows = demoFlight({ gust: 0, ...o }).map(l => parseRow(l)), a = analyze(rows); return { rows, a, s: summary(rows, a), bad: rows.includes(null) }; };
+    const soft = fly({}), hard = fly({ chute: false }), fixed = fly({ k: 0, g: { kp: 0, ki: 0, kd: 0 } });
+    ok('simulated parachute flight', near(soft.s.descent, 5, 0.3) && near(soft.rows.at(-1).acc, 9.81, 1), `${soft.s.descent.toFixed(1)} m/s down`);
+    ok('without a parachute it lands hard, on its side', !hard.bad && hard.a.landed > 0 && near(hard.s.apogee, soft.s.apogee, 1) && near(hard.s.time, 10.2, 0.6) && near(hard.rows.at(-1).pitch, 90, 2), `${hard.s.time.toFixed(1)} s, pitch ${hard.rows.at(-1).pitch}`);
+    ok('with steering off the motor never moves', fixed.rows.every(r => Math.abs(r.gimbal_p) < 0.01 && Math.abs(r.gimbal_y) < 0.01) && near(fixed.s.tilt, 5, 0.4), `${fixed.s.tilt.toFixed(1)}° lean`);
+  }
   ok('checksum catches every single changed digit', [...sealedRow].every((c, i) => !/\d/.test(c) || [...'0123456789'].every(d => d === c || unseal(sent.slice(0, i) + d + sent.slice(i + 1)) === null)));
   ok('rows without a checksum still read', unseal(sealedRow) === sealedRow);
 

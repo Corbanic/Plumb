@@ -247,16 +247,19 @@ async function train(start, k, tau, onStep, generations = 30) {
 }
 
 // Simulated telemetry, 20 rows a second, in the same text format a board sends.
-function demoFlight({ k = 150, tau = 0.04, g = { kp: 0.3, ki: 0.1, kd: 0.06 }, seed = 5, gust = 0.15 } = {}) {
+// Without a parachute it turns over after the highest point, falls nose first and ends up on its side.
+function demoFlight({ k = 150, tau = 0.04, g = { kp: 0.3, ki: 0.1, kd: 0.06 }, seed = 5, gust = 0.15, chute = true } = {}) {
   const r = rng(seed), lines = [], dt = 0.005;
-  let alt = 0, v = 0;
+  let alt = 0, v = 0, down = false;
   const ax = [{ th: 4, off: 0.6 }, { th: -3, off: -0.4 }].map(a => ({ ...a, w: 0, sum: 0, cmd: 0, de: 0, gust: 0, queue: Array(SERVO_DELAY).fill(0) }));
   for (let i = 0; i < 38 / dt; i++) {
-    const t = i * dt - 3, burn = t >= 0 && t < 3.4, down = t > 0 && alt <= 0 && v < 0;
+    const t = i * dt - 3, burn = t >= 0 && t < 3.4;
+    down ||= t > 0 && alt <= 0 && v < 0;
     let acc = burn ? 18 : t < 0 || down ? 9.81 : -0.004 * v * Math.abs(v);
-    if (!burn && t > 0 && v < -5) acc = 9.81;
+    if (chute && !burn && t > 0 && v < -5) acc = 9.81;
     if (down) { alt = 0; v = 0; } else if (t >= 0) { v += (acc - 9.81) * dt; alt += v * dt; }
     for (const a of ax) {
+      const turned = chute || a !== ax[0] || v >= 0 && !down ? 0 : down ? 90 : 170;
       if (burn) {
         if (i % 2 === 0) {
           const raw = -(g.kp * a.th + g.ki * a.sum + g.kd * a.w);
@@ -267,7 +270,7 @@ function demoFlight({ k = 150, tau = 0.04, g = { kp: 0.3, ki: 0.1, kd: 0.06 }, s
         a.queue.push(a.cmd);
         a.de += (a.queue.shift() - a.de) * (1 - Math.exp(-dt / tau));
         a.w += k * (a.de + a.off + a.gust) * dt;
-      } else { a.cmd = 0; a.w = t < 0 ? 0 : down ? 0 : a.w + (-4 * a.th - 1.2 * a.w) * dt; }
+      } else { a.cmd = 0; a.w = t < 0 || (down && !turned) ? 0 : a.w + (-4 * (a.th - turned) - (turned ? 4 : 1.2) * a.w) * dt; }
       a.th += a.w * dt;
     }
     if (i % 10 === 0) lines.push([i * 5, (alt + 0.15 * gauss(r)).toFixed(1), (acc + 0.2 * gauss(r)).toFixed(1),

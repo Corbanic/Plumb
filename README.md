@@ -8,9 +8,10 @@ A ground station and flight computer for a model rocket that steers by tilting i
 
 ## What it does
 
-- **Track:** live height, speed, acceleration, lean and flight phase over USB or a serial radio. Damaged rows are caught by a checksum.
+- **Track:** a live 3D rocket that leans, steers and climbs with the data, beside its height, speed, load and flight phase, over USB or a serial radio. Damaged rows are caught by a checksum.
 - **Analyze:** every flight is saved and measured. Overlay a prediction or another flight to see the difference in percent.
 - **Train:** searches for the gains that keep simulated flights upright, through gusts, a crooked motor and sensor noise, then sends them to the board.
+- **Customize:** give the 3D rocket your own shape, colors and name, and choose whether simulated flights have motor steering and a parachute.
 - **Flight computer:** 100 Hz control, quaternion orientation that stays right while the rocket rolls, and SD card logging that never interrupts steering.
 
 ![Comparing a flight with its prediction](docs/analyze.png)
@@ -22,6 +23,8 @@ A ground station and flight computer for a model rocket that steers by tilting i
 - **No rocket?** Press **Simulate a flight**.
 
 Flights stay on your computer. Export the ones you care about as CSV.
+
+The gear opens the settings: baud rate, metric or US units, time of day, simulation speed, and a plain high-contrast screen for direct sunlight. The motor's swivel is drawn at twice its real angle unless you change it there. The numbers are always the real ones.
 
 To build the Windows app yourself, install the .NET SDK and run `dotnet build windows/Plumb.csproj -c Release -o windows/dist`.
 
@@ -41,6 +44,7 @@ graph LR
 |---|---|
 | `core.js` | Flight math: event detection, prediction, learning and training |
 | `app.js`, `index.html` | The interface |
+| `scene.js` | The launch site and the 3D rocket, drawn with WebGL and no library |
 | `firmware/plumb` | The flight computer sketch |
 | `firmware/sim` | Flies that sketch on a computer with pretend hardware |
 | `windows` | The Windows app, a small window around the same files |
@@ -56,7 +60,7 @@ graph LR
 ## On-board logging (Teensy 4.1)
 
 1. Put a FAT32 microSD card in the Teensy's slot before you power it up.
-2. Connect, and check that Plumb's top bar says **SD card ready** with the name of the next log. It can take 5 seconds to appear.
+2. Connect, and check that the top right of Plumb says **SD card ready** with the name of the next log. It can take 5 seconds to appear.
 3. After landing, wait 10 seconds before you switch the rocket off, so the log closes.
 4. Put the card in your computer and use **Analyze > Import CSV**.
 
